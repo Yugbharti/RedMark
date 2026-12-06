@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: redmark_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/redmark_test
+      JWT_SECRET: ci-test-jwt-secret-at-least-32-characters
+      ALLOWED_ORIGINS: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: api/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          pip install -r api/requirements.txt
+          pip install mypy
+
+      - name: Run Alembic migrations
+        working-directory: api
+        run: alembic upgrade head
+
+      - name: Run pytest
+        working-directory: api
+        run: pytest -v tests/
+
+      - name: Type-check agent and retrieval modules
+        working-directory: api
+        run: mypy app/agent app/retrieval --ignore-missing-imports
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Type-check web
+        working-directory: web
+        run: npx tsc --noEmit
+
+      - name: Lint web
+        working-directory: web
+        run: npm run lint
