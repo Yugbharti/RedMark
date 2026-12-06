@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     JWT_SECRET: str = "change-me-long-random-secret-at-least-32-chars"
     JWT_EXPIRE_HOURS: int = 12
     ALLOWED_ORIGINS: str = "http://localhost:3000"
+    NEON_AUTH_JWKS_URL: str = ""
 
     # LLM & Embeddings (defaults reflect current free-tier models; override via env)
     GEMINI_API_KEY: str = ""

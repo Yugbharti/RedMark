@@ -65,7 +65,7 @@ export default function DashboardPage() {
           <div>
             <h1 className="text-lg font-semibold text-zinc-900">Redmark Dashboard</h1>
             <p className="text-sm text-zinc-600">
-              Signed in as {session?.user?.email ?? "unknown"}
+              Hi, {session?.user?.name || session?.user?.email || "there"}
             </p>
           </div>
           <button

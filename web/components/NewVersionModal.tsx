@@ -56,21 +56,21 @@ export function NewVersionModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+      <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl space-y-4 text-zinc-100">
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-zinc-900">Upload new version</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">{docTitle}</p>
+            <h2 className="text-lg font-semibold text-zinc-100">Upload new version</h2>
+            <p className="text-xs text-zinc-400 mt-0.5">{docTitle}</p>
           </div>
-          <button onClick={onClose} className="text-sm text-zinc-400 hover:text-zinc-700">
+          <button onClick={onClose} className="text-sm text-zinc-400 hover:text-zinc-100">
             ✕
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">
+            <label className="block text-xs font-medium text-zinc-300 mb-1">
               File (PDF, DOCX, TXT, MD — max 5 MB)
             </label>
             <input
@@ -78,13 +78,13 @@ export function NewVersionModal({
               required
               accept=".pdf,.docx,.txt,.md"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="w-full text-sm text-zinc-700"
+              className="w-full text-sm text-zinc-300 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-200 hover:file:bg-zinc-700"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Version label
               </label>
               <input
@@ -92,24 +92,24 @@ export function NewVersionModal({
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="e.g. v2 or 2025-Q2"
-                className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Effective date
               </label>
               <input
                 type="date"
                 value={effectiveFrom}
                 onChange={(e) => setEffectiveFrom(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">
+            <label className="block text-xs font-medium text-zinc-300 mb-1">
               Change note
             </label>
             <input
@@ -117,21 +117,21 @@ export function NewVersionModal({
               value={changeNote}
               onChange={(e) => setChangeNote(e.target.value)}
               placeholder="Updated notice period from 30 to 60 days"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100"
             />
           </div>
 
           {progress !== null && (
-            <div className="w-full rounded-full bg-zinc-200 h-2 overflow-hidden">
+            <div className="w-full rounded-full bg-zinc-800 h-2 overflow-hidden">
               <div
-                className="bg-zinc-900 h-2 transition-all"
+                className="bg-zinc-100 h-2 transition-all"
                 style={{ width: `${progress}%` }}
               />
             </div>
           )}
 
           {error && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <p className="rounded-lg border border-rose-800 bg-rose-950/60 px-3 py-2 text-xs text-rose-300">
               {error}
             </p>
           )}
@@ -140,14 +140,14 @@ export function NewVersionModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!file || progress !== null}
-              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+              className="rounded-lg bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-white disabled:opacity-50"
             >
               {progress !== null ? `Uploading ${progress}%` : "Upload version"}
             </button>

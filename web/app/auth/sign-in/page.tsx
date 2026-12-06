@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 import { authClient } from "@/lib/auth/client";
 
 export default function SignInPage() {
@@ -42,6 +43,21 @@ export default function SignInPage() {
           <p className="text-sm text-zinc-600">
             Access your personal document library and Q&amp;A workspace.
           </p>
+        </div>
+
+        <GoogleAuthButton
+          label="Sign in with Google"
+          callbackURL="/dashboard"
+          variant="light"
+          onError={(msg) => setError(msg)}
+        />
+
+        <div className="relative flex items-center py-1">
+          <div className="flex-grow border-t border-zinc-200" />
+          <span className="mx-3 shrink text-xs uppercase tracking-wider text-zinc-400">
+            or
+          </span>
+          <div className="flex-grow border-t border-zinc-200" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

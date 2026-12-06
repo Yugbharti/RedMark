@@ -100,61 +100,60 @@ export default function AdminPage() {
 
   return (
     <AuthGuard roles={["admin"]}>
-      <main className="min-h-[calc(100vh-57px)] bg-zinc-50 px-6 py-8">
+      <main className="min-h-[calc(100vh-57px)] bg-zinc-950 text-zinc-100 px-6 py-8">
         <div className="mx-auto max-w-6xl space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-semibold text-zinc-900">Admin Dashboard</h1>
-              <p className="text-sm text-zinc-600 mt-0.5">
+              <h1 className="text-2xl font-semibold text-zinc-100">Admin Dashboard</h1>
+              <p className="text-sm text-zinc-400 mt-0.5">
                 Manage users, monitor free-tier quotas, and inspect ingestions.
               </p>
             </div>
             <button
               onClick={loadAll}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
             >
               Refresh
             </button>
           </div>
 
           {error && (
-            <p className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <p className="rounded-lg border border-rose-800 bg-rose-950/60 px-4 py-3 text-sm text-rose-300">
               {error}
             </p>
           )}
 
-          {/* Usage Cards */}
           {usage && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-                <div className="text-xs text-zinc-500">Questions today</div>
-                <div className="text-2xl font-semibold text-zinc-900 mt-1">
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+                <div className="text-xs text-zinc-400">Questions today</div>
+                <div className="text-2xl font-semibold text-zinc-100 mt-1">
                   {usage.questions_today}
                 </div>
               </div>
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-                <div className="text-xs text-zinc-500">Searches today</div>
-                <div className="text-2xl font-semibold text-zinc-900 mt-1">
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+                <div className="text-xs text-zinc-400">Searches today</div>
+                <div className="text-2xl font-semibold text-zinc-100 mt-1">
                   {usage.searches_today}
                 </div>
               </div>
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-                <div className="text-xs text-zinc-500">Embedding jobs today</div>
-                <div className="text-2xl font-semibold text-zinc-900 mt-1">
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+                <div className="text-xs text-zinc-400">Embedding jobs today</div>
+                <div className="text-2xl font-semibold text-zinc-100 mt-1">
                   {usage.embeddings_today}
                 </div>
               </div>
-              <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm space-y-2">
-                <div className="text-xs text-zinc-500">
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 space-y-2">
+                <div className="text-xs text-zinc-400">
                   DB Storage ({storagePct}% of 1 GB)
                 </div>
-                <div className="text-lg font-semibold text-zinc-900">
+                <div className="text-lg font-semibold text-zinc-100">
                   {formatBytes(usage.db_size_bytes)}
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-zinc-200 overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                   <div
                     className={`h-1.5 ${
-                      storagePct >= 85 ? "bg-rose-600" : "bg-zinc-900"
+                      storagePct >= 85 ? "bg-rose-500" : "bg-zinc-100"
                     }`}
                     style={{ width: `${storagePct}%` }}
                   />
@@ -163,27 +162,26 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* Failed Ingestions */}
           {failedDocs.length > 0 && (
-            <section className="rounded-2xl border border-rose-200 bg-rose-50/50 p-5 space-y-3">
-              <h2 className="text-sm font-semibold text-rose-900">
+            <section className="rounded-2xl border border-rose-800/70 bg-rose-950/30 p-5 space-y-3">
+              <h2 className="text-sm font-semibold text-rose-200">
                 Failed Ingestions ({failedDocs.length})
               </h2>
-              <div className="divide-y divide-rose-200">
+              <div className="divide-y divide-rose-900/60">
                 {failedDocs.map((d) => (
                   <div
                     key={d.id}
                     className="py-2 flex items-center justify-between gap-4 text-xs"
                   >
                     <div>
-                      <span className="font-semibold text-zinc-900">{d.title}</span>{" "}
-                      <span className="text-zinc-500">({d.owner_email})</span>
-                      {d.error && <p className="text-rose-700 mt-0.5">{d.error}</p>}
+                      <span className="font-semibold text-zinc-100">{d.title}</span>{" "}
+                      <span className="text-zinc-400">({d.owner_email})</span>
+                      {d.error && <p className="text-rose-300 mt-0.5">{d.error}</p>}
                     </div>
                     {d.current_version && (
                       <button
                         onClick={() => retryIngestion(d.id, d.current_version!)}
-                        className="rounded-lg bg-zinc-900 px-3 py-1 text-xs font-medium text-white hover:bg-zinc-800"
+                        className="rounded-lg bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-900 hover:bg-white"
                       >
                         Retry
                       </button>
@@ -194,14 +192,13 @@ export default function AdminPage() {
             </section>
           )}
 
-          {/* Users Table */}
-          <section className="rounded-2xl border border-zinc-200 bg-white overflow-hidden shadow-sm">
-            <div className="px-5 py-3 border-b border-zinc-200 font-semibold text-sm text-zinc-900">
+          <section className="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+            <div className="px-5 py-3 border-b border-zinc-800 font-semibold text-sm text-zinc-100">
               Users ({users.length})
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-zinc-50 text-xs uppercase text-zinc-500 border-b border-zinc-200">
+                <thead className="bg-zinc-950/60 text-xs uppercase text-zinc-400 border-b border-zinc-800">
                   <tr>
                     <th className="px-4 py-2.5">Email</th>
                     <th className="px-4 py-2.5">Name</th>
@@ -210,13 +207,13 @@ export default function AdminPage() {
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 text-xs">
+                <tbody className="divide-y divide-zinc-800 text-xs">
                   {users.map((u) => (
-                    <tr key={u.id}>
-                      <td className="px-4 py-2.5 font-medium text-zinc-900">
+                    <tr key={u.id} className="hover:bg-zinc-800/40">
+                      <td className="px-4 py-2.5 font-medium text-zinc-100">
                         {u.email}
                       </td>
-                      <td className="px-4 py-2.5 text-zinc-600">{u.name || "—"}</td>
+                      <td className="px-4 py-2.5 text-zinc-400">{u.name || "—"}</td>
                       <td className="px-4 py-2.5">
                         <select
                           value={u.role}
@@ -225,7 +222,7 @@ export default function AdminPage() {
                               role: e.target.value as "admin" | "editor" | "viewer",
                             })
                           }
-                          className="rounded border border-zinc-300 bg-white px-2 py-1 text-xs"
+                          className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
                         >
                           <option value="admin">admin</option>
                           <option value="editor">editor</option>
@@ -236,8 +233,8 @@ export default function AdminPage() {
                         <span
                           className={`rounded-full px-2 py-0.5 font-medium ${
                             u.active
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-zinc-200 text-zinc-700"
+                              ? "bg-emerald-950/80 border border-emerald-800/60 text-emerald-300"
+                              : "bg-zinc-800 text-zinc-400"
                           }`}
                         >
                           {u.active ? "Active" : "Inactive"}
@@ -246,7 +243,7 @@ export default function AdminPage() {
                       <td className="px-4 py-2.5 text-right">
                         <button
                           onClick={() => updateUser(u.id, { active: !u.active })}
-                          className="rounded border border-zinc-300 px-2.5 py-1 text-xs hover:bg-zinc-100"
+                          className="rounded border border-zinc-700 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-800"
                         >
                           {u.active ? "Deactivate" : "Activate"}
                         </button>
@@ -258,17 +255,16 @@ export default function AdminPage() {
             </div>
           </section>
 
-          {/* All Documents Table */}
-          <section className="rounded-2xl border border-zinc-200 bg-white overflow-hidden shadow-sm">
-            <div className="px-5 py-3 border-b border-zinc-200 font-semibold text-sm text-zinc-900">
+          <section className="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+            <div className="px-5 py-3 border-b border-zinc-800 font-semibold text-sm text-zinc-100">
               All Documents ({docs.length})
             </div>
             {loading ? (
-              <p className="p-5 text-sm text-zinc-500">Loading...</p>
+              <p className="p-5 text-sm text-zinc-400">Loading...</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-zinc-50 text-xs uppercase text-zinc-500 border-b border-zinc-200">
+                  <thead className="bg-zinc-950/60 text-xs uppercase text-zinc-400 border-b border-zinc-800">
                     <tr>
                       <th className="px-4 py-2.5">Title</th>
                       <th className="px-4 py-2.5">Owner</th>
@@ -277,22 +273,22 @@ export default function AdminPage() {
                       <th className="px-4 py-2.5">Size</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100 text-xs">
+                  <tbody className="divide-y divide-zinc-800 text-xs">
                     {docs.map((d) => (
-                      <tr key={d.id}>
-                        <td className="px-4 py-2.5 font-medium text-zinc-900">
+                      <tr key={d.id} className="hover:bg-zinc-800/40">
+                        <td className="px-4 py-2.5 font-medium text-zinc-100">
                           <Link href={`/documents/${d.id}`} className="hover:underline">
                             {d.title}
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 text-zinc-600">
+                        <td className="px-4 py-2.5 text-zinc-400">
                           {d.owner_email || "—"}
                         </td>
-                        <td className="px-4 py-2.5 text-zinc-600">
+                        <td className="px-4 py-2.5 text-zinc-300">
                           {d.current_version ? `v${d.current_version}` : "—"}
                         </td>
-                        <td className="px-4 py-2.5 capitalize">{d.status || "—"}</td>
-                        <td className="px-4 py-2.5 text-zinc-600">
+                        <td className="px-4 py-2.5 capitalize text-zinc-300">{d.status || "—"}</td>
+                        <td className="px-4 py-2.5 text-zinc-400">
                           {formatBytes(d.size_bytes)}
                         </td>
                       </tr>

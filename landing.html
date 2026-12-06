@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#FBF6EF" />
+  <title>Redmark — Upload, Search, Ask, Compare every version</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      var theme = "light";
+      try {
+        var saved = localStorage.getItem("redmark-theme");
+        if (saved === "light" || saved === "dark") {
+          theme = saved;
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          theme = "dark";
+        }
+      } catch (e) {
+        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          theme = "dark";
+        }
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "dark" ? "#141311" : "#FBF6EF");
+    })();
+  </script>
+  <style>
+    @property --ink { syntax: '<color>'; inherits: true; initial-value: #0D0D0C; }
+    @property --strip { syntax: '<color>'; inherits: true; initial-value: #FBF6EF; }
+    @property --tint { syntax: '<color>'; inherits: true; initial-value: #F2772F; }
+    @property --tint-hi { syntax: '<color>'; inherits: true; initial-value: #FBCFA9; }
+    @property --tint-lo { syntax: '<color>'; inherits: true; initial-value: #B55923; }
+
+    :root {
+      --u: min(calc(100vw / 1440), calc(100vh / 960));
+      --ink: #0D0D0C;
+      --strip: #FBF6EF;
+      --ink-56: color-mix(in srgb, var(--ink) 56%, transparent);
+      --ink-42: color-mix(in srgb, var(--ink) 42%, transparent);
+      --ink-12: color-mix(in srgb, var(--ink) 12%, transparent);
+      --grain-blend: multiply;
+      --grain-op: 0.18;
+      --glow-alpha: 1;
+      --spec-op: 0.7;
+      --icon-bright: 1;
+
+      --p0-top: #F2ECDF; --p0-bot: #F4EBC6; --p0-glow: rgba(246, 222, 104, 1);
+      --p1-top: #F8DCC7; --p1-bot: #F9CBA9; --p1-glow: rgba(249, 150, 84, 1);
+      --p2-top: #E9EBE0; --p2-bot: #DFE9D4; --p2-glow: rgba(150, 206, 150, 1);
+      --p3-top: #F0E4E6; --p3-bot: #ECD6E2; --p3-glow: rgba(222, 150, 200, 1);
+
+      --t0: #E9C22E;
+      --t1: #F2772F;
+      --t2: #3FB874;
+      --t3: #C564C4;
+
+      --tint: var(--t0);
+      --tint-hi: color-mix(in srgb, var(--tint) 30%, #ffffff);
+      --tint-lo: color-mix(in srgb, var(--tint) 75%, #000000);
+
+      transition: --ink 0.4s ease, --strip 0.4s ease, --tint 0.4s ease, --tint-hi 0.4s ease, --tint-lo 0.4s ease;
+    }
+
+    html[data-theme="dark"] {
+      --ink: #F3EEE4;
+      --strip: #141311;
+      --ink-12: color-mix(in srgb, var(--ink) 14%, transparent);
+      --grain-blend: overlay;
+      --grain-op: 0.12;
+      --glow-alpha: 0.55;
+      --spec-op: 0.5;
+      --icon-bright: 0.94;
+
+      --p0-top: #171611; --p0-bot: #2A2410; --p0-glow: rgba(201, 162, 39, 0.55);
+      --p1-top: #1C1410; --p1-bot: #3A2012; --p1-glow: rgba(224, 112, 52, 0.55);
+      --p2-top: #121613; --p2-bot: #17301F; --p2-glow: rgba(70, 160, 104, 0.55);
+      --p3-top: #181316; --p3-bot: #2E1830; --p3-glow: rgba(178, 90, 170, 0.55);
+
+      --t0: #F0CB45;
+      --t1: #FF8A45;
+      --t2: #52D08A;
+      --t3: #D97AD8;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--strip);
+      color: var(--ink);
+      font-family: "Inter Tight", Inter, system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    .page {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      min-height: calc(960 * var(--u));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--strip);
+    }
+
+    /* Hero panel: top 75% */
+    .hero {
+      position: relative;
+      flex: 0 0 75%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .layers {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      will-change: opacity, transform;
+      transform: scale(1.08);
+      transition: background 0.4s ease;
+    }
+    .layer[data-idx="0"] {
+      opacity: 1;
+      background:
+        radial-gradient(64% 72% at 86% 76%, var(--p0-glow), transparent 72%),
+        radial-gradient(48% 58% at 32% 105%, color-mix(in srgb, var(--p0-glow) 60%, transparent), transparent 74%),
+        linear-gradient(180deg, var(--p0-top) 0%, var(--p0-bot) 100%);
+    }
+    .layer[data-idx="1"] {
+      background:
+        radial-gradient(64% 72% at 86% 76%, var(--p1-glow), transparent 72%),
+        radial-gradient(48% 58% at 32% 105%, color-mix(in srgb, var(--p1-glow) 60%, transparent), transparent 74%),
+        linear-gradient(180deg, var(--p1-top) 0%, var(--p1-bot) 100%);
+    }
+    .layer[data-idx="2"] {
+      background:
+        radial-gradient(64% 72% at 86% 76%, var(--p2-glow), transparent 72%),
+        radial-gradient(48% 58% at 32% 105%, color-mix(in srgb, var(--p2-glow) 60%, transparent), transparent 74%),
+        linear-gradient(180deg, var(--p2-top) 0%, var(--p2-bot) 100%);
+    }
+    .layer[data-idx="3"] {
+      background:
+        radial-gradient(64% 72% at 86% 76%, var(--p3-glow), transparent 72%),
+        radial-gradient(48% 58% at 32% 105%, color-mix(in srgb, var(--p3-glow) 60%, transparent), transparent 74%),
+        linear-gradient(180deg, var(--p3-top) 0%, var(--p3-bot) 100%);
+    }
+
+    .grain {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      mix-blend-mode: var(--grain-blend);
+      opacity: var(--grain-op);
+    }
+
+    /* Nav: 80u tall */
+    .nav {
+      position: relative;
+      z-index: 3;
+      height: calc(80 * var(--u));
+      padding: 0 calc(48 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--ink-12);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(10 * var(--u));
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: calc(25 * var(--u));
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: calc(13 * var(--u));
+      height: calc(13 * var(--u));
+      border-radius: 50%;
+      background: var(--ink);
+      display: inline-block;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: calc(42 * var(--u));
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: calc(42 * var(--u));
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(6 * var(--u));
+      color: var(--ink);
+      text-decoration: none;
+      font-size: calc(17 * var(--u));
+      font-weight: 400;
+      opacity: 0.88;
+      transition: opacity 0.2s ease;
+    }
+    .nav-link:hover { opacity: 1; }
+    .nav-link svg { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: calc(14 * var(--u));
+    }
+
+    .theme-btn {
+      position: relative;
+      width: calc(48 * var(--u));
+      height: calc(48 * var(--u));
+      border-radius: 999px;
+      border: 1.4px solid var(--ink-12);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      padding: 0;
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+    }
+    .theme-btn:hover { border-color: var(--ink); }
+    .theme-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    .theme-btn svg {
+      position: absolute;
+      width: calc(20 * var(--u));
+      height: calc(20 * var(--u));
+      transition: transform 0.4s ease, opacity 0.4s ease;
+    }
+    html[data-theme="light"] .icon-sun { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+    html[data-theme="light"] .icon-moon { opacity: 1; transform: rotate(0deg) scale(1); }
+    html[data-theme="dark"] .icon-sun { opacity: 1; transform: rotate(0deg) scale(1); }
+    html[data-theme="dark"] .icon-moon { opacity: 0; transform: rotate(90deg) scale(0.6); }
+
+    .btn-signin {
+      height: calc(48 * var(--u));
+      padding: 0 calc(20 * var(--u));
+      border-radius: calc(7 * var(--u));
+      border: 1.4px solid var(--ink);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: calc(16 * var(--u));
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.4s ease;
+    }
+    .btn-signin:hover {
+      background: var(--ink);
+      color: var(--strip);
+    }
+
+    /* Headline */
+    .headline-wrap {
+      position: absolute;
+      left: calc(112 * var(--u));
+      top: calc(190 * var(--u));
+      right: calc(48 * var(--u));
+      z-index: 2;
+    }
+
+    .headline {
+      margin: 0;
+      font-size: calc(172 * var(--u));
+      line-height: 0.86;
+      letter-spacing: -0.032em;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .cycle-line {
+      display: flex;
+      align-items: center;
+      gap: 0.14em;
+      min-height: 1.04em;
+    }
+
+    .icon-slot {
+      position: relative;
+      width: 1.02em;
+      height: 1.02em;
+      flex: none;
+      isolation: isolate;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity, filter;
+      filter: brightness(var(--icon-bright));
+    }
+
+    html[data-theme="dark"] .icon-slot {
+      filter: brightness(var(--icon-bright)) drop-shadow(0 .04em .09em color-mix(in srgb, var(--tint) 45%, transparent));
+    }
+
+    .icon-slot svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+    .icon-slot svg.active { display: block; }
+
+    .word-slot {
+      display: inline-block;
+      will-change: transform, opacity, filter;
+    }
+
+    /* CTA Row */
+    .cta-row {
+      position: absolute;
+      left: calc(112 * var(--u));
+      top: calc(578 * var(--u));
+      right: calc(48 * var(--u));
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: calc(14 * var(--u));
+    }
+
+    .cta-btn {
+      height: calc(58 * var(--u));
+      padding: 0 calc(24 * var(--u));
+      border-radius: calc(9 * var(--u));
+      border: 1.4px solid var(--ink);
+      color: var(--ink);
+      background: transparent;
+      text-decoration: none;
+      font-size: calc(17 * var(--u));
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: calc(10 * var(--u));
+      transition: background-color 0.28s ease, color 0.28s ease, border-color 0.4s ease;
+    }
+    .cta-btn:hover,
+    .cta-btn.is-flashed {
+      background: var(--ink);
+      color: var(--strip);
+    }
+    .cta-btn svg {
+      width: calc(16 * var(--u));
+      height: calc(16 * var(--u));
+    }
+
+    .caption {
+      margin: 0 0 0 calc(16 * var(--u));
+      font-size: calc(18.5 * var(--u));
+      line-height: 1.35;
+      color: var(--ink-56);
+      max-width: calc(560 * var(--u));
+      font-weight: 400;
+    }
+
+    /* Bottom 25% Stats Strip with S-curve notch */
+    .strip {
+      position: relative;
+      flex: 1 1 25%;
+      background: var(--strip);
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      padding: calc(12 * var(--u)) calc(48 * var(--u)) calc(18 * var(--u)) calc(112 * var(--u));
+      transition: background-color 0.4s ease;
+    }
+
+    .notch {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% - 1px);
+      width: 100%;
+      height: calc(62 * var(--u));
+      display: block;
+      pointer-events: none;
+    }
+    .notch path {
+      fill: var(--strip);
+      transition: fill 0.4s ease;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      right: calc(48 * var(--u));
+      bottom: calc(100% + 14 * var(--u));
+      font-size: calc(15 * var(--u));
+      color: var(--ink-42);
+      z-index: 4;
+      pointer-events: none;
+      font-weight: 400;
+    }
+
+    .strip-grid {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(36 * var(--u));
+    }
+
+    .strip-lead {
+      font-size: calc(29 * var(--u));
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      font-weight: 500;
+      color: var(--ink);
+      flex: 0 0 auto;
+    }
+
+    .stats {
+      display: flex;
+      align-items: flex-start;
+      gap: calc(52 * var(--u));
+    }
+
+    .stat-num {
+      font-size: calc(54 * var(--u));
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .stat-label {
+      margin-top: calc(8 * var(--u));
+      font-size: calc(16.5 * var(--u));
+      line-height: 1.25;
+      color: var(--ink-56);
+      max-width: calc(190 * var(--u));
+    }
+
+    .stack-art {
+      width: calc(118 * var(--u));
+      height: calc(118 * var(--u));
+      flex: none;
+      color: var(--ink);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      :root, .layer, .theme-btn svg, .strip, .notch path, .cta-btn, .btn-signin {
+        transition: none !important;
+      }
+    }
+
+    /* Phones <= 760px */
+    @media (max-width: 760px) {
+      .page {
+        height: auto;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      .hero {
+        flex: none;
+        padding-bottom: 56px;
+      }
+      .nav {
+        height: 68px;
+        padding: 0 20px;
+      }
+      .brand { font-size: 20px; gap: 8px; }
+      .brand-dot { width: 10px; height: 10px; }
+      .nav-links { display: none; }
+      .nav-right { gap: 10px; }
+      .nav-actions { gap: 10px; }
+      .theme-btn { width: 40px; height: 40px; }
+      .theme-btn svg { width: 18px; height: 18px; }
+      .btn-signin { height: 40px; padding: 0 14px; font-size: 14px; border-radius: 7px; }
+
+      .headline-wrap {
+        position: relative;
+        left: auto; top: auto; right: auto;
+        padding: 40px 20px 0;
+      }
+      .headline {
+        font-size: clamp(52px, 15.5vw, 88px);
+        line-height: 0.9;
+      }
+      .cta-row {
+        position: relative;
+        left: auto; top: auto; right: auto;
+        padding: 28px 20px 0;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .cta-btn {
+        height: 48px;
+        padding: 0 18px;
+        font-size: 15px;
+        border-radius: 8px;
+      }
+      .cta-btn svg { width: 14px; height: 14px; }
+      .caption {
+        margin: 10px 0 0 0;
+        font-size: 15px;
+        max-width: 100%;
+        flex-basis: 100%;
+      }
+      .notch, .scroll-hint { display: none; }
+      .strip {
+        padding: 28px 20px 36px;
+        border-top: 1px solid var(--ink-12);
+      }
+      .strip-grid {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 24px;
+      }
+      .strip-lead { font-size: 22px; }
+      .stats {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+      .stat-num { font-size: 36px; }
+      .stat-label { font-size: 13.5px; margin-top: 6px; }
+      .stack-art { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="layers" aria-hidden="true">
+        <div class="layer" data-idx="0"></div>
+        <div class="layer" data-idx="1"></div>
+        <div class="layer" data-idx="2"></div>
+        <div class="layer" data-idx="3"></div>
+      </div>
+
+      <svg class="grain" aria-hidden="true">
+        <filter id="redmark-grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#redmark-grain)" />
+      </svg>
+
+      <header class="nav">
+        <a href="#top" class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>redmark</span>
+        </a>
+        <div class="nav-right">
+          <nav class="nav-links" aria-label="Primary">
+            <a href="#product" class="nav-link">
+              Product
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+            </a>
+            <a href="#how-it-works" class="nav-link">
+              How it works
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+            </a>
+            <a href="#docs" class="nav-link">
+              Docs
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+            </a>
+          </nav>
+          <div class="nav-actions">
+            <button type="button" class="theme-btn" id="themeToggle" aria-label="Switch to dark mode">
+              <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+              </svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z"/>
+              </svg>
+            </button>
+            <a href="/login" class="btn-signin">Sign in</a>
+          </div>
+        </div>
+      </header>
+
+      <div class="headline-wrap">
+        <h1 class="headline">
+          <div class="cycle-line">
+            <span class="icon-slot" id="iconSlot" aria-hidden="true">
+              <!-- 0: Upload -->
+              <svg viewBox="0 0 320 320" data-icon="0" class="active">
+                <defs>
+                  <linearGradient id="up-body" x1="0" y1="0" x2="0.8" y2="1">
+                    <stop offset="0%" style="stop-color:var(--tint-hi)" />
+                    <stop offset="52%" style="stop-color:var(--tint)" />
+                    <stop offset="100%" style="stop-color:var(--tint-lo)" />
+                  </linearGradient>
+                  <linearGradient id="up-fold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" style="stop-color:var(--tint-hi)" />
+                    <stop offset="100%" style="stop-color:var(--tint)" />
+                  </linearGradient>
+                  <filter id="candy-shadow-0" x="-15%" y="-15%" width="130%" height="130%">
+                    <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity="0.18"/>
+                  </filter>
+                </defs>
+                <g filter="url(#candy-shadow-0)">
+                  <path d="M74 38 H194 L250 94 V260 C250 278 236 292 218 292 H74 C56 292 42 278 42 260 V70 C42 52 56 38 74 38 Z" fill="url(#up-body)"/>
+                  <path d="M194 38 V74 C194 85 203 94 214 94 H250 Z" fill="url(#up-fold)"/>
+                  <ellipse cx="120" cy="86" rx="46" ry="18" transform="rotate(-14 120 86)" fill="#ffffff" style="opacity:var(--spec-op)"/>
+                  <circle cx="220" cy="222" r="56" fill="url(#up-fold)" stroke="rgba(255,255,255,0.45)" stroke-width="4"/>
+                  <path d="M220 192 L194 220 H210 V250 H230 V220 H246 Z" fill="#ffffff" opacity="0.94"/>
+                </g>
+              </svg>
+              <!-- 1: Search -->
+              <svg viewBox="0 0 320 320" data-icon="1">
+                <defs>
+                  <linearGradient id="sr-ring" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" style="stop-color:var(--tint-hi)" />
+                    <stop offset="50%" style="stop-color:var(--tint)" />
+                    <stop offset="100%" style="stop-color:var(--tint-lo)" />
+                  </linearGradient>
+                  <radialGradient id="sr-lens" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+                    <stop offset="55%" style="stop-color:var(--tint-hi); stop-opacity:0.45"/>
+                    <stop offset="100%" style="stop-color:var(--tint); stop-opacity:0.25"/>
+                  </radialGradient>
+                </defs>
+                <path d="M198 198 L272 272" stroke="url(#sr-ring)" stroke-width="40" stroke-linecap="round"/>
+                <circle cx="136" cy="136" r="88" fill="url(#sr-ring)"/>
+                <circle cx="136" cy="136" r="56" fill="url(#sr-lens)"/>
+                <ellipse cx="106" cy="94" rx="34" ry="15" transform="rotate(-24 106 94)" fill="#ffffff" style="opacity:var(--spec-op)"/>
+                <path d="M248 56 L256 76 L276 84 L256 92 L248 112 L240 92 L220 84 L240 76 Z" fill="url(#sr-ring)"/>
+              </svg>
+              <!-- 2: Ask -->
+              <svg viewBox="0 0 320 320" data-icon="2">
+                <defs>
+                  <linearGradient id="ask-body" x1="0" y1="0" x2="0.9" y2="1">
+                    <stop offset="0%" style="stop-color:var(--tint-hi)" />
+                    <stop offset="55%" style="stop-color:var(--tint)" />
+                    <stop offset="100%" style="stop-color:var(--tint-lo)" />
+                  </linearGradient>
+                </defs>
+                <path d="M56 54 H264 C284 54 300 70 300 90 V206 C300 226 284 242 264 242 H132 L78 286 V242 H56 C36 242 20 226 20 206 V90 C20 70 36 54 56 54 Z" fill="url(#ask-body)"/>
+                <ellipse cx="110" cy="90" rx="58" ry="18" transform="rotate(-8 110 90)" fill="#ffffff" style="opacity:var(--spec-op)"/>
+                <path d="M108 176 C108 144 126 122 150 116 L156 132 C142 138 136 148 136 156 H152 V188 H108 Z M172 176 C172 144 190 122 214 116 L220 132 C206 138 200 148 200 156 H216 V188 H172 Z" fill="#ffffff" opacity="0.92"/>
+              </svg>
+              <!-- 3: Compare -->
+              <svg viewBox="0 0 320 320" data-icon="3">
+                <defs>
+                  <linearGradient id="cmp-back" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" style="stop-color:var(--tint)" />
+                    <stop offset="100%" style="stop-color:var(--tint-lo)" />
+                  </linearGradient>
+                  <linearGradient id="cmp-front" x1="0" y1="0" x2="0.9" y2="1">
+                    <stop offset="0%" style="stop-color:var(--tint-hi)" />
+                    <stop offset="55%" style="stop-color:var(--tint)" />
+                    <stop offset="100%" style="stop-color:var(--tint-lo)" />
+                  </linearGradient>
+                </defs>
+                <rect x="40" y="42" width="166" height="206" rx="28" fill="url(#cmp-back)" opacity="0.88"/>
+                <rect x="114" y="74" width="166" height="206" rx="28" fill="url(#cmp-front)" stroke="rgba(255,255,255,0.42)" stroke-width="4"/>
+                <ellipse cx="176" cy="112" rx="44" ry="15" transform="rotate(-12 176 112)" fill="#ffffff" style="opacity:var(--spec-op)"/>
+                <path d="M148 170 H232 M214 152 L234 170 L214 188 M242 210 H158 M176 192 L156 210 L176 228" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.94"/>
+              </svg>
+            </span>
+            <span class="word-slot" id="wordSlot">Upload</span>
+          </div>
+          <div>every version</div>
+        </h1>
+      </div>
+
+      <div class="cta-row">
+        <a href="/register" class="cta-btn" id="getStartedBtn">
+          Get started
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </a>
+        <a href="/search" class="cta-btn">
+          Try the demo
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 3.5 12.5 8 5 12.5Z"/></svg>
+        </a>
+        <p class="caption">
+          Redmark keeps every version of your documents, answers questions with
+          exact citations, and says &ldquo;not found&rdquo; instead of guessing.
+        </p>
+      </div>
+    </section>
+
+    <section class="strip" id="how-it-works">
+      <svg class="notch" viewBox="0 0 1440 62" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 62 H1062 C1092 62 1098 54 1116 34 C1138 9 1146 1 1178 1 H1440 V62 Z" />
+      </svg>
+      <div class="scroll-hint">↓ Scroll to learn more</div>
+
+      <div class="strip-grid">
+        <div class="strip-lead">Every answer shows<br />its source</div>
+
+        <div class="stats">
+          <div>
+            <div class="stat-num">100%</div>
+            <div class="stat-label">Citations checked in code</div>
+          </div>
+          <div>
+            <div class="stat-num">&le; 3</div>
+            <div class="stat-label">Model calls per answer</div>
+          </div>
+          <div>
+            <div class="stat-num">4</div>
+            <div class="stat-label">Version views: current, as-of, all, compare</div>
+          </div>
+        </div>
+
+        <svg class="stack-art" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+          <rect x="26" y="16" width="66" height="82" rx="8" opacity="0.35"/>
+          <rect x="18" y="24" width="66" height="82" rx="8" opacity="0.6"/>
+          <rect x="10" y="32" width="66" height="82" rx="8" fill="var(--strip)"/>
+          <rect x="20" y="44" width="24" height="14" rx="4"/>
+          <path d="M20 72 H64 M20 84 H56 M20 96 H48" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById("themeToggle");
+      var metaTheme = document.querySelector('meta[name="theme-color"]');
+
+      function syncButton(theme) {
+        btn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#141311" : "#FBF6EF");
+      }
+      syncButton(root.getAttribute("data-theme") || "light");
+
+      btn.addEventListener("click", function () {
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        syncButton(next);
+        try { localStorage.setItem("redmark-theme", next); } catch (e) {}
+      });
+
+      var WORDS = ["Upload", "Search", "Ask", "Compare"];
+      var SLOT = 1750;
+      var CYCLE = SLOT * 4;
+      var ENTER_MS = 500;
+      var LEAVE_MS = 420;
+      var XFADE = 770;
+
+      var layers = Array.from(document.querySelectorAll(".layer"));
+      var icons = Array.from(document.querySelectorAll(".icon-slot svg"));
+      var wordSlot = document.getElementById("wordSlot");
+      var iconSlot = document.getElementById("iconSlot");
+      var getStarted = document.getElementById("getStartedBtn");
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+      function easeInCubic(x) { return x * x * x; }
+
+      if (reduce) {
+        layers.forEach(function (l, i) { l.style.opacity = i === 1 ? "1" : "0"; });
+        icons.forEach(function (ic, i) { ic.classList.toggle("active", i === 1); });
+        wordSlot.textContent = WORDS[1];
+        root.style.setProperty("--tint", "var(--t1)");
+        return;
+      }
+
+      // Single Web Animation clock
+      var clock = root.animate([{ opacity: 1 }, { opacity: 1 }], {
+        duration: 10000000,
+        iterations: Infinity
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) clock.pause();
+        else clock.play();
+      });
+
+      var activeIdx = -1;
+
+      function tick() {
+        var now = Number(clock.currentTime || 0);
+        var c = now % CYCLE;
+        var idx = Math.floor(c / SLOT);
+        var local = c - idx * SLOT;
+
+        if (idx !== activeIdx) {
+          activeIdx = idx;
+          wordSlot.textContent = WORDS[idx];
+          icons.forEach(function (ic, i) { ic.classList.toggle("active", i === idx); });
+          root.style.setProperty("--tint", "var(--t" + idx + ")");
+        }
+
+        // Word & icon enter/leave + idle bob
+        var bobY = Math.sin((now / 1000) * 2.1) * 0.028;
+        var bobR = Math.cos((now / 1000) * 1.7) * 3;
+
+        if (local < ENTER_MS) {
+          var p = easeOutCubic(local / ENTER_MS);
+          var y = (1 - p) * 0.32;
+          var blur = (1 - p) * 10;
+          var sc = 0.96 + 0.04 * p;
+          wordSlot.style.opacity = String(p);
+          wordSlot.style.transform = "translateY(" + y.toFixed(3) + "em) scale(" + sc.toFixed(3) + ")";
+          wordSlot.style.filter = "blur(" + blur.toFixed(2) + "px)";
+
+          var ip = easeOutCubic(Math.max(0, Math.min(1, (local - 60) / (ENTER_MS - 60))));
+          var isc = 0.7 + 0.3 * ip;
+          var irot = -14 * (1 - ip) + bobR * ip;
+          iconSlot.style.opacity = String(ip);
+          iconSlot.style.transform = "translateY(" + (bobY * ip).toFixed(4) + "em) scale(" + isc.toFixed(3) + ") rotate(" + irot.toFixed(2) + "deg)";
+        } else if (local > SLOT - LEAVE_MS) {
+          var lp = easeInCubic((local - (SLOT - LEAVE_MS)) / LEAVE_MS);
+          var ly = -0.16 * lp;
+          var lb = 8 * lp;
+          wordSlot.style.opacity = String(1 - lp);
+          wordSlot.style.transform = "translateY(" + ly.toFixed(3) + "em)";
+          wordSlot.style.filter = "blur(" + lb.toFixed(2) + "px)";
+
+          iconSlot.style.opacity = String(1 - lp);
+          iconSlot.style.transform = "translateY(" + (ly + bobY).toFixed(4) + "em) rotate(" + bobR.toFixed(2) + "deg)";
+        } else {
+          wordSlot.style.opacity = "1";
+          wordSlot.style.transform = "translateY(0)";
+          wordSlot.style.filter = "blur(0px)";
+          iconSlot.style.opacity = "1";
+          iconSlot.style.transform = "translateY(" + bobY.toFixed(4) + "em) rotate(" + bobR.toFixed(2) + "deg)";
+        }
+
+        // Panel crossfade (0.77s straddling boundary) + idle drift
+        var half = XFADE / 2;
+        var nextIdx = (idx + 1) % 4;
+        var prevIdx = (idx + 3) % 4;
+        var opacities = [0, 0, 0, 0];
+        if (local < half) {
+          var t0 = 0.5 + (local / half) * 0.5;
+          opacities[idx] = t0;
+          opacities[prevIdx] = 1 - t0;
+        } else if (local > SLOT - half) {
+          var t1 = ((local - (SLOT - half)) / half) * 0.5;
+          opacities[idx] = 1 - t1;
+          opacities[nextIdx] = t1;
+        } else {
+          opacities[idx] = 1;
+        }
+
+        for (var i = 0; i < 4; i++) {
+          var dx = Math.sin((now / 4200) + i * 1.4) * 2.2;
+          var dy = Math.cos((now / 5100) + i * 1.1) * 1.6;
+          layers[i].style.opacity = opacities[i].toFixed(3);
+          layers[i].style.transform = "translate(" + dx.toFixed(2) + "%, " + dy.toFixed(2) + "%) scale(1.08)";
+        }
+
+        // Flash "Get started" while "Compare" holds
+        getStarted.classList.toggle("is-flashed", idx === 3 && local >= ENTER_MS && local <= SLOT - LEAVE_MS);
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

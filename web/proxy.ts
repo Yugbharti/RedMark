@@ -13,6 +13,7 @@ export default auth.middleware({
     "/admin",
     "/auth/sign-in",
     "/auth/sign-up",
+    "/auth/google-callback",
     "/api/health",
   ],
 });
